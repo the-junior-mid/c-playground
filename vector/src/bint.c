@@ -39,6 +39,17 @@ void bint_print(const bint *a) {
     free(chunks);
 }
 
+bint bint_new(const uint64_t *a, size_t len) {
+    bint b = {0};
+    if (len == 0) return b;
+    b.items = malloc(len * sizeof(uint64_t));
+    if (b.items == NULL) abort();
+    memcpy(b.items, a, len * sizeof(uint64_t));
+    b.capacity = b.len = len;
+
+    return b;
+}
+
 /// @brief Copy contents of @p b into @p a.
 /// @param a 
 /// @param b 
@@ -80,10 +91,12 @@ int bint_add(bint *a, bint b) {
     if (carry) {
         da_push(a, carry);
     }
+
+    return MID_OK;
 }
 
 int bint_sub(bint *a, bint b) {
-
+    
 }
 
 int bint_mult(bint *a, bint b) {
@@ -94,11 +107,17 @@ int bint_div(bint *a, bint b) {
 
 }
 
-bool bint_eq(bint *a, bint b) {
+bool bint_eq(const bint *a, bint b) {
     if (a->len != b.len) return false;
     for (size_t i = 0; i < a->len; i++) {
         if (a->items[i] != b.items[i]) return false;
     }
 
     return true;
+}
+
+void bint_free(bint a) {
+    free(a.items);
+    a.items = NULL;
+    a.capacity = a.len = 0; 
 }

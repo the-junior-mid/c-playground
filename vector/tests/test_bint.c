@@ -49,12 +49,9 @@ int test_fibonnaci() {
     for (size_t i = 0; i < fib_len; i++) {
         da_push(&fib, fib_1000[i]);
     }
-    bint a = {0};
-    bint b = {0};
-    bint c = {0};
-
-    da_push(&a, 0);
-    da_push(&b, 1);
+    bint a = bint_new((uint64_t[]){0}, 1);
+    bint b = bint_new((uint64_t[]){1}, 1);
+    bint c = bint_new((uint64_t[]){0}, 1);;
 
     for (size_t i = 0; i <  1000; i++) {
         // c = a + b
@@ -72,53 +69,34 @@ int test_fibonnaci() {
         ASSERT_MSG(a.items[i] == fib.items[i], "expected %llu for item %lu, found %llu", fib.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(c);
+    bint_free(a);
+    bint_free(b);
+    bint_free(c);
 
     return MID_OK;
 }
 
 int test_bint_add_carry_out_of_top_limb() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    da_push(&a, UINT64_MAX);
-    assert(a.len == 1);
-    da_push(&b, 1);
-    assert(b.len == 1);
-
-    da_push(&expected, 0);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){UINT64_MAX}, 1);
+    bint b = bint_new((uint64_t[]){1}, 1);
+    bint expected = bint_new((uint64_t[]){0, 1}, 2);
 
     bint_add(&a, b);
 
     ASSERT_MSG(a.len == 2, "result bint did not increase in length");
     ASSERT_MSG(bint_eq(&a, expected) == true, "result not expected");
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_carry_ripples_through_a() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    for (size_t i = 0; i < 3; i++) {
-        da_push(&a, UINT64_MAX);
-    }
-    assert(a.len == 3);
-    da_push(&b, 1);
-    assert(b.len == 1);
-    da_push(&expected, 0);
-    da_push(&expected, 0);
-    da_push(&expected, 0);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){UINT64_MAX, UINT64_MAX, UINT64_MAX}, 3);
+    bint b = bint_new((uint64_t[]){1}, 1);
+    bint expected = bint_new((uint64_t[]){0, 0, 0, 1}, 4);
 
     bint_add(&a, b);
 
@@ -128,28 +106,17 @@ int test_bint_add_carry_ripples_through_a() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_carry_ripples_through_b_tail() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    da_push(&a, 1);
-    assert(a.len == 1);
-    for (size_t i = 0; i < 3; i++) {
-        da_push(&b, UINT64_MAX);
-    }
-    assert(b.len == 3);
-    da_push(&expected, 0);
-    da_push(&expected, 0);
-    da_push(&expected, 0);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){1}, 1);
+    bint b = bint_new((uint64_t[]){UINT64_MAX, UINT64_MAX, UINT64_MAX}, 3);
+    bint expected = bint_new((uint64_t[]){0, 0, 0, 1}, 4);
 
     bint_add(&a, b);
 
@@ -159,27 +126,17 @@ int test_bint_add_carry_ripples_through_b_tail() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_copies_b_tail_without_carry() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    da_push(&a, 1);
-    assert(a.len == 1);
-
-    da_push(&b, 13);
-    da_push(&b, 1);
-    assert(b.len == 2);
-
-    da_push(&expected, 14);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){1}, 1);
+    bint b = bint_new((uint64_t[]){13, 1}, 2);
+    bint expected = bint_new((uint64_t[]){14, 1}, 2);
 
     bint_add(&a, b);
 
@@ -189,25 +146,17 @@ int test_bint_add_copies_b_tail_without_carry() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_max_plus_max() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    da_push(&a, UINT64_MAX);
-    assert(a.len == 1);
-    da_push(&b, UINT64_MAX);
-    assert(b.len == 1);
-
-    da_push(&expected, 18446744073709551614LLU);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){UINT64_MAX}, 1);
+    bint b = bint_new((uint64_t[]){UINT64_MAX}, 1);
+    bint expected = bint_new((uint64_t[]){18446744073709551614LLU, 1}, 2);
 
     bint_add(&a, b);
 
@@ -217,30 +166,17 @@ int test_bint_add_max_plus_max() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_carry_in_and_both_operands_max() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    for (size_t i = 0; i < 2; i++) {
-        da_push(&a, UINT64_MAX);
-    }
-    assert(a.len == 2);
-    for (size_t i = 0; i < 2; i++) {
-        da_push(&b, UINT64_MAX);
-    }
-    assert(b.len == 2);
-
-    da_push(&expected, 18446744073709551614LLU);
-    da_push(&expected, 18446744073709551615LLU);
-    da_push(&expected, 1);
+    bint a = bint_new((uint64_t[]){UINT64_MAX, UINT64_MAX}, 2);
+    bint b = bint_new((uint64_t[]){UINT64_MAX, UINT64_MAX}, 2);
+    bint expected = bint_new((uint64_t[]){18446744073709551614LLU, 18446744073709551615LLU, 1}, 3);
 
     bint_add(&a, b);
 
@@ -250,15 +186,34 @@ int test_bint_add_carry_in_and_both_operands_max() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }
 
 int test_bint_add_aliased_operands() {
-    
+    bint x = bint_new((uint64_t[]){1, 2}, 2);
+    bint_add(&x, x);
+    assert(x.len == 2 && x.items[0] == 2 && x.items[1] == 4);
+
+    // Carry within the limbs: [MAX, 1] doubled = 2^66 - 2 = [MAX - 1, 3]
+    bint y = bint_new((uint64_t[]){UINT64_MAX, 1}, 2);
+    bint_add(&y, y);
+    assert(y.len == 2 && y.items[0] == UINT64_MAX - 1 && y.items[1] == 3);
+
+    // Carry-out that forces a push (and possibly a realloc):
+    // [MAX] doubled = [MAX - 1, 1]
+    bint z = bint_new((uint64_t[]){UINT64_MAX}, 1);
+    bint_add(&z, z);
+    assert(z.len == 2 && z.items[0] == UINT64_MAX - 1 && z.items[1] == 1);
+
+    bint_free(x);
+    bint_free(y);
+    bint_free(z);
+
+    return MID_OK;
 }
 
 int test_bint_add_matches_reference_value() {
@@ -266,73 +221,51 @@ int test_bint_add_matches_reference_value() {
 }
 
 int test_bint_add_zero_plus_zero() {
-    bint a = {0};
-    bint b = {0};
-
-    da_push(&a, 0);
-    assert(a.len == 1);
-    da_push(&b, 0);
-    assert(b.len == 1);
+    bint a = bint_new((uint64_t[]){0}, 1);
+    bint b = bint_new((uint64_t[]){0}, 1);
 
     bint_add(&a, b);
 
     ASSERT_MSG(a.len == 1, "result bint did not increase in length");
     ASSERT_MSG(a.items[0] == 0, "0 + 0 != 0");
 
-    da_free(a);
-    da_free(b);
+    bint_free(a);
+    bint_free(b);
 
     return MID_OK;
 }
 
 int test_bint_add_zero_is_identity() {
-    bint a = {0};
-    bint b = {0};
+    bint a = bint_new((uint64_t[]){0}, 1);
+    bint b = bint_new((uint64_t[]){1}, 1);
 
     // 0 + x
-    da_push(&a, 0);
-    assert(a.len == 1);
-    da_push(&b, 1);
-    assert(b.len == 1);
-
     bint_add(&a, b);
 
     ASSERT_MSG(a.len == 1, "result bint did not increase in length");
     ASSERT_MSG(a.items[0] == 1, "0 + 1 != 1");
 
     // x + 0
-    bint c = {0};
-    bint d = {0};
-
-    da_push(&c, 1);
-    assert(c.len == 1);
-    da_push(&d, 0);
-    assert(d.len == 1);
+    bint c = bint_new((uint64_t[]){1}, 1);
+    bint d = bint_new((uint64_t[]){0}, 1);
 
     bint_add(&c, d);
 
     ASSERT_MSG(c.len == 1, "result bint did not increase in length");
     ASSERT_MSG(c.items[0] == 1, "1 + 0 != 1");
 
-    da_free(a);
-    da_free(b);
-    da_free(c);
-    da_free(d);
+    bint_free(a);
+    bint_free(b);
+    bint_free(c);
+    bint_free(d);
 
     return MID_OK;
 }
 
 int test_bint_add_equal_length_no_carry() {
-    bint a = {0};
-    bint b = {0};
-    bint expected = {0};
-
-    da_push(&a, 35);
-    assert(a.len == 1);
-    da_push(&b, 345);
-    assert(b.len == 1);
-
-    da_push(&expected, 380);
+    bint a = bint_new((uint64_t[]){35}, 1);
+    bint b = bint_new((uint64_t[]){345}, 1);
+    bint expected = bint_new((uint64_t[]){380}, 1);
 
     bint_add(&a, b);
 
@@ -342,9 +275,9 @@ int test_bint_add_equal_length_no_carry() {
         ASSERT_MSG(a.items[i] == expected.items[i], "expected %llu for item %lu, found %llu", expected.items[i], i, a.items[i]);
     }
 
-    da_free(a);
-    da_free(b);
-    da_free(expected);
+    bint_free(a);
+    bint_free(b);
+    bint_free(expected);
 
     return MID_OK;
 }

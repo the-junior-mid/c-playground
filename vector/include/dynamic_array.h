@@ -23,7 +23,7 @@
                 (da)->capacity *= 2;                                                                                   \
             }                                                                                                          \
             (da)->items = DA_DECLTYPE_CAST((da)->items)DA_REALLOC((da)->items, (da)->capacity * sizeof(*(da)->items)); \
-            assert((da)->items != NULL && "No memory");                                                                \
+            assert((da)->items != NULL && "Could not allocate memory");                                                                \
         }                                                                                                              \
     } while (0)                                                                                                        \
 
@@ -53,16 +53,16 @@
     } while (0)                    \
 
 /// @brief Return the last item in @p da and decrement the length of @p da.
-#define da_pop(da) (da)->items[--(da)->len]
+#define da_pop(da) assert((da)->items != NULL); (da)->items[--(da)->len]
 
 /// @brief Return the first item in @p da.
-#define da_first(da) (da)->items[0]
+#define da_first(da) assert((da)->items != NULL); (da)->items[0]
 
 /// @brief Return the last item in @p da.
-#define da_last(da) (da)->items[(da)->len - 1]
+#define da_last(da) assert((da)->items != NULL); (da)->items[(da)->len - 1]
 
 /// @brief Iterate over each item, @p i, in @p da, where @p i has type @p Type.
-#define da_foreach(da, i, Type) for (Type *i = (da)->items; i < (da)->items + (da)->len; ++i)
+#define da_foreach(da, i, Type) assert((da)->items != NULL); for (Type *i = (da)->items; i < (da)->items + (da)->len; ++i)
 
 /// @brief Free the allocated memory for @p da.
 #define da_free(da) free((da).items)
