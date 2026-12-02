@@ -57,8 +57,6 @@ int test_fibonnaci() {
     da_push(&b, 1);
 
     for (size_t i = 0; i <  1000; i++) {
-        printf("F(%lu) ", i);
-        bint_print(&a);
         // c = a + b
         bint_copy(&c, a);
         bint_add(&c, b);
