@@ -1,27 +1,8 @@
 #include <stdio.h>
 #include "bint.h"
 #include "dynamic_array.h"
+#include "test.h"
 
-
-#define ASSERT_MSG(cond, ...)                                     \
-    do {                                                          \
-        if (!(cond)) {                                            \
-            fprintf(stderr, "%s:%d: %s: assertion '%s' failed: ", \
-                __FILE__, __LINE__, __func__, #cond);             \
-            fprintf(stderr, __VA_ARGS__);                         \
-            fputc('\n', stderr);                                  \
-            abort();                                              \
-        }                                                         \
-    } while (0)
-
-#define TEST_STATUS(test)                               \
-    do {                                                \
-        if (test < 0) {                                 \
-            fprintf(stderr, "%s ... FAILED\n", #test);  \
-        } else {                                        \
-            fprintf(stderr, "%s ... SUCCESS\n", #test); \
-        }                                               \
-    } while (0)
 
 // The 1000th Fibonnaci number in bint form
 const uint64_t fib_1000[11] = {

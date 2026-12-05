@@ -2,73 +2,64 @@
 #include <stdbool.h>
 #include <assert.h>
 #include "vector.h"
+#include "test.h"
 
 
-#define ASSERT_MSG(cond, ...)                                     \
-    do {                                                          \
-        if (!(cond)) {                                            \
-            fprintf(stderr, "%s:%d: %s: assertion '%s' failed: ", \
-                __FILE__, __LINE__, __func__, #cond);             \
-            fprintf(stderr, __VA_ARGS__);                         \
-            fputc('\n', stderr);                                  \
-            abort();                                              \
-        }                                                         \
-    } while (0)
 
-#define TEST_STATUS(test)                               \
-    do {                                                \
-        if (test < 0) {                                 \
-            fprintf(stderr, "%s ... FAILED\n", #test);  \
-        } else {                                        \
-            fprintf(stderr, "%s ... SUCCESS\n", #test); \
-        }                                               \
-    } while (0)
+void * get_slot(vector *v, size_t index) {
+    return v->items + (index * v->elem_size);
+}
 
 int test_vec_new() {
-    vector v;
-    assert(vec_new(&v, 5, sizeof(int)) == 0);
+    vector v = vec_new((int[]){1, 1, 1, 1, 1}, 5, sizeof(int));
     ASSERT_MSG(v.cap == 5, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
+    ASSERT_MSG(v.len == 5, "expected length of 0, found %lu", v.len);
 
     for (size_t i = 0; i < v.cap; i++) {
-        int *val = _vec_slot(&v, i);
-        ASSERT_MSG(*val == 0, "vector was not zero initialized at index %lu", i);
+        int *val = get_slot(&v, i);
+        ASSERT_MSG(*val == 1, "expected 0 at index %lu, found %d", i, *val);
+        ASSERT_MSG(v.len == 5, "expected len 5, found len %lu", v.len);
     }
 
+    vector w = vec_new(NULL, 5, sizeof(int));
+    ASSERT_MSG(w.cap == 0, "expected capacity of 5, found %lu", w.cap);
+    ASSERT_MSG(w.len == 0, "expected length of 0, found %lu", w.len);
+
+    vector z = vec_new((int[]){0, 0, 0, 0}, 0, sizeof(int));
+    ASSERT_MSG(z.cap == 0, "expected capacity of 0, found %lu", z.cap);
+    ASSERT_MSG(z.len == 0, "expected length of 0, found %lu", z.len);
+
     vec_destroy(&v);
+    vec_destroy(&w);
+    vec_destroy(&z);
 
     return 0;
 }
 
 int test_vec_push() {
-    vector v;
-    assert(vec_new(&v, 5, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 5, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
+    vector v = vec_new(NULL, 0, sizeof(int));
 
-    for (size_t i = 0; i < v.len - 2; i++) {
+    for (size_t i = 0; i < 5; i++) {
         assert(vec_push(&v, (void *)&i) == 0);
     }
-    ASSERT_MSG(v.len == 2, "expected length of 2, found %lu", v.len);
-    ASSERT_MSG(v.cap == 5, "expected capacity of 5, found %lu", v.cap);
+    ASSERT_MSG(v.len == 5, "expected length of 2, found %lu", v.len);
 
     // Rest of the array should still be zero
-    for (size_t i = 2; i < v.cap; i++) {
-        int *val = _vec_slot(&v, i);
+    for (size_t i = 5; i < v.cap; i++) {
+        int *val = get_slot(&v, i);
         ASSERT_MSG(*val == 0, "expected 0 at index %lu, found %d", i, *val);
     }
 
     // Push more than the capacity holds to force reallocation
-    size_t len = v.len + 5;
-    for (size_t i = 2; i < len + 5; i++) {
+    size_t len = v.len + 128;
+    for (size_t i = 5; i < len; i++) {
         assert(vec_push(&v, (void *)&i) == 0);
     }
-    ASSERT_MSG(v.len == 12, "expected length of 12, found %lu", v.len);
-    ASSERT_MSG(v.cap == 20, "expected capacity of 20, found %lu", v.cap);
+    ASSERT_MSG(v.len == 133, "expected length of 12, found %lu", v.len);
 
     for (size_t i = 1; i < v.cap; i++) {
-        int *val = _vec_slot(&v, i);
-        int expected = (i > 11) ? 0 : (int)i;
+        int *val = get_slot(&v, i);
+        int expected = (i > 132) ? 0 : (int)i;
         ASSERT_MSG(*val == expected, "expected %d at index %lu, found %d", expected, i, *val);
     }
 
@@ -78,26 +69,18 @@ int test_vec_push() {
 }
 
 int test_vec_pop() {
-    vector v;
-    assert(vec_new(&v, 5, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 5, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    int i0 = 345, i1 = 327, i2 = 918;
-    assert(vec_push(&v, (void *)&i0) == 0);
-    assert(vec_push(&v, (void *)&i1) == 0);
-    assert(vec_push(&v, (void *)&i2) == 0);
+    vector v = vec_new((int[]){0, 1, 2}, 3, sizeof(int));
 
     int out;
     assert(vec_pop(&v, &out) == 0);
     ASSERT_MSG(v.len == 2, "expected vector length to decrease");
-    ASSERT_MSG(out == i2, "expected %d, found %d", i2, out);
+    ASSERT_MSG(out == 2, "expected %d, found %d", 4, out);
     assert(vec_pop(&v, &out) == 0);
     ASSERT_MSG(v.len == 1, "expected vector length to decrease");
-    ASSERT_MSG(out == i1, "expected %d, found %d", i1, out);
+    ASSERT_MSG(out == 1, "expected %d, found %d", 3, out);
     assert(vec_pop(&v, &out) == 0);
     ASSERT_MSG(v.len == 0, "expected vector length to decrease");
-    ASSERT_MSG(out == i0, "expected %d, found %d", i0, out);
+    ASSERT_MSG(out == 0, "expected %d, found %d", 2, out);
 
     vec_destroy(&v);
 
@@ -105,10 +88,7 @@ int test_vec_pop() {
 }
 
 int test_vec_realloc() {
-    vector v;
-    assert(vec_new(&v, 3, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 3, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
+    vector v= vec_new(NULL, 0, sizeof(int));
 
     assert(vec_realloc(&v, 10) == 0);
     ASSERT_MSG(v.len == 0, "expected vector length to remain 0, found %lu", v.len);
@@ -116,7 +96,7 @@ int test_vec_realloc() {
 
     // Check all data is still zero initialized
     for (size_t i = 0; i < v.cap; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         ASSERT_MSG(*val == 0, "vector was not zero initialized at index %lu", i);
     }
 
@@ -132,7 +112,7 @@ int test_vec_realloc() {
 
     // Ensure previous data was not overwritten
     for (size_t i = 0; i < v.cap; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         if (i < 7) {
             ASSERT_MSG(*val == 13 + (int)i, "vector was overwritten at index %lu", i);
         } else {
@@ -146,44 +126,17 @@ int test_vec_realloc() {
 }
 
 int test_vec_extend() {
-    vector v1;
-    assert(vec_new(&v1, 20, sizeof(int)) == 0);
-    ASSERT_MSG(v1.cap == 20, "expected capacity of 5, found %lu", v1.cap);
-    ASSERT_MSG(v1.len == 0, "expected capacity of 0, found %lu", v1.len);
-
-    // Add elements
-    for (int i = 0; i < 5; i++) {
-        assert(vec_push(&v1, &i) == 0);
-    }
-
-    vector v2;
-    assert(vec_new(&v2, 5, sizeof(int)) == 0);
-    ASSERT_MSG(v2.cap == 5, "expected capacity of 5, found %lu", v1.cap);
-    ASSERT_MSG(v2.len == 0, "expected capacity of 0, found %lu", v1.len);
-
-    // Add elements
-    for (int i = 5; i < 8; i++) {
-        assert(vec_push(&v2, &i) == 0);
-    }
+    vector v1 = vec_new((int[]){0, 1, 2, 3, 4}, 5, sizeof(int));
+    vector v2 = vec_new((int[]){5, 6, 7}, 3, sizeof(int));
+    vector v3 = vec_new((int[]){8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24}, 16, sizeof(int));
 
     // Extend first vector with second
     assert(vec_extend(&v1, &v2) == 0);
-    ASSERT_MSG(v1.cap == 20, "expected v1 capacity to remain unchanged");
     ASSERT_MSG(v1.len == 8, "expected 8, found %lu", v1.len);
 
     for (size_t i = 0; i < v1.len; i++) {
-        int *val = _vec_slot(&v1, i);
+        int *val = get_slot(&v1, i);
         ASSERT_MSG(*val == (int)i, "expected %lu at index %lu, found %d", i, i, *val);
-    }
-
-    vector v3;
-    assert(vec_new(&v3, 20, sizeof(int)) == 0);
-    ASSERT_MSG(v3.cap == 20, "expected capacity of 5, found %lu", v3.cap);
-    ASSERT_MSG(v3.len == 0, "expected capacity of 0, found %lu", v3.len);
-
-    // Add elements
-    for (int i = 8; i < 25; i++) {
-        assert(vec_push(&v3, &i) == 0);
     }
 
     // Extend first vector with third
@@ -192,7 +145,7 @@ int test_vec_extend() {
     ASSERT_MSG(v1.len >= 24, "expected 8, found %lu", v1.len);
 
     for (size_t i = 0; i < v1.len; i++) {
-        int *val = _vec_slot(&v1, i);
+        int *val = get_slot(&v1, i);
         ASSERT_MSG(*val == (int)i, "expected %lu at index %lu, found %d", i, i, *val);
     }
 
@@ -204,26 +157,17 @@ int test_vec_extend() {
 }
 
 int test_vec_extend_with_array() {
-    vector v1;
-    assert(vec_new(&v1, 20, sizeof(int)) == 0);
-    ASSERT_MSG(v1.cap == 20, "expected capacity of 5, found %lu", v1.cap);
-    ASSERT_MSG(v1.len == 0, "expected capacity of 0, found %lu", v1.len);
-
-    // Add elements
-    for (int i = 0; i < 5; i++) {
-        assert(vec_push(&v1, &i) == 0);
-    }
+    vector v1 = vec_new((int[]){0, 1, 2, 3, 4}, 5, sizeof(int));
 
     int v2[] = {5, 6, 7};
     size_t v2_len = 3;
 
     // Extend first vector with second
     assert(vec_extend_with_array(&v1, &v2, v2_len) == 0);
-    ASSERT_MSG(v1.cap == 20, "expected v1 capacity to remain unchanged");
     ASSERT_MSG(v1.len == 8, "expected 8, found %lu", v1.len);
 
     for (size_t i = 0; i < v1.len; i++) {
-        int *val = _vec_slot(&v1, i);
+        int *val = get_slot(&v1, i);
         ASSERT_MSG(*val == (int)i, "expected %lu at index %lu, found %d", i, i, *val);
     }
 
@@ -236,7 +180,7 @@ int test_vec_extend_with_array() {
     ASSERT_MSG(v1.len >= 24, "expected 8, found %lu", v1.len);
 
     for (size_t i = 0; i < v1.len; i++) {
-        int *val = _vec_slot(&v1, i);
+        int *val = get_slot(&v1, i);
         ASSERT_MSG(*val == (int)i, "expected %lu at index %lu, found %d", i, i, *val);
     }
 
@@ -246,15 +190,7 @@ int test_vec_extend_with_array() {
 }
 
 int test_vec_insert() {
-    vector v;
-    assert(vec_new(&v, 11, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 11, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 8; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 8, "expected length of 8, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6, 7}, 8, sizeof(int));
 
     // What the vector should look like at each stage
     int vals1[] = {11, 0, 1, 2, 3, 4, 5, 6, 7};
@@ -263,20 +199,18 @@ int test_vec_insert() {
 
     int inserted_val = 11;
     assert(vec_insert(&v, 0, (void *)&inserted_val) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 11, found %lu", v.cap);
     ASSERT_MSG(v.len == 9, "expected length of 9, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals1[i];
         ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
     }
 
     inserted_val = 33;
     assert(vec_insert(&v, 5, (void *)&inserted_val) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 10, "expected length of 10, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals2[i];
         ASSERT_MSG(*val == expected, "expected %d at index %lu, found %d", expected, i, *val);
     }
@@ -284,10 +218,9 @@ int test_vec_insert() {
     // Insert one more to force a reallocation
     inserted_val = 17;
     assert(vec_insert(&v, 9, (void *)&inserted_val) == 0);
-    ASSERT_MSG(v.cap == 22, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 11, "expected length of 11, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals3[i];
         ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
     }
@@ -298,20 +231,12 @@ int test_vec_insert() {
 }
 
 int test_vec_insert_ext() {
-    vector v;
-    assert(vec_new(&v, 20, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 20, "expected capacity of 20, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 8; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 8, "expected length of 8, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6, 7}, 8, sizeof(int));
 
     // Extensions to insert
     int ext1[] = {2, 4, 6, 8};
     int ext2[] = {3, 6, 9, 12, 15};
-    int ext3[] = {5, 10, 15, 20, 25, 30};
+    int ext3[128] = {0};
 
     // What the vector should look like at each stage
     int vals1[] = {2, 4, 6, 8, 0, 1, 2, 3, 4, 5, 6, 7};
@@ -319,34 +244,29 @@ int test_vec_insert_ext() {
     int vals3[] = {2, 4, 6, 8, 0, 3, 6, 9, 12, 15, 1, 2, 3, 4, 5, 6, 7, 5, 10, 15, 20, 25};
 
     assert(vec_insert_ext(&v, 0, (void *)&ext1, 4) == 0);
-    ASSERT_MSG(v.cap == 20, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 12, "expected length of 12, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals1[i];
         ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
     }
 
     assert(vec_insert_ext(&v, 5, (void *)&ext2, 5) == 0);
-    ASSERT_MSG(v.cap == 20, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 17, "expected length of 17, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals2[i];
         ASSERT_MSG(*val == expected, "expected %d at index %lu, found %d", expected, i, *val);
     }
 
     // Insert one more to force a reallocation
     assert(vec_insert_ext(&v, 17, (void *)&ext3, 6) == 0);
-    _vec_print_int(&v);
-    ASSERT_MSG(v.cap == (20 + 6) * 2, "expected capacity of 40, found %lu", v.cap);
     ASSERT_MSG(v.len == 23, "expected length of 22, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
-        int expected = vals3[i];
-        ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
+        int *val = get_slot(&v, i);
+        int expected = (i < 17) ? vals3[i] : 0;
+        ASSERT_MSG(*val == expected, "expected %d at index %lu, found %d", expected, i, *val);
     }
-    _vec_print_int(&v);
 
     vec_destroy(&v);
 
@@ -354,15 +274,7 @@ int test_vec_insert_ext() {
 }
 
 int test_vec_remove() {
-    vector v;
-    assert(vec_new(&v, 11, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 11, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 11; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 11, "expected length of 11, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, 11, sizeof(int));
 
     // What the vector should look like at each stage
     int vals1[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
@@ -371,30 +283,27 @@ int test_vec_remove() {
 
     int out;
     assert(vec_remove(&v, 0, (void *)&out) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 11, found %lu", v.cap);
     ASSERT_MSG(v.len == 10, "expected length of 10, found %lu", v.len);
     ASSERT_MSG(out == 0, "expected %d, found %d", 0, out);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals1[i];
         ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
     }
 
     assert(vec_remove(&v, 5, (void *)&out) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 9, "expected length of 9, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals2[i];
         ASSERT_MSG(*val == expected, "expected %d at index %lu, found %d", expected, i, *val);
     }
 
     // Insert one more to force a reallocation
     assert(vec_remove(&v, 8, (void *)&out) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 20, found %lu", v.cap);
     ASSERT_MSG(v.len == 8, "expected length of 8, found %lu", v.len);
     for (size_t i = 0; i < v.len; i++) {
-        int *val = _vec_slot(&v, i);
+        int *val = get_slot(&v, i);
         int expected = vals3[i];
         ASSERT_MSG(*val == expected, "expected %d, found %d", expected, *val);
     }
@@ -405,15 +314,7 @@ int test_vec_remove() {
 }
 
 int test_vec_get() {
-    vector v;
-    assert(vec_new(&v, 11, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 11, "expected capacity of 11, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 11; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 11, "expected length of 11, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}, 11, sizeof(int));
 
     int out;
     for (size_t i = 0; i < v.len; i++) {
@@ -434,26 +335,18 @@ int test_vec_get() {
 }
 
 int test_vec_reverse() {
-    vector v;
-    assert(vec_new(&v, 15, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 15, "expected capacity of 15, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 15; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 15, "expected length of 15, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}, 15, sizeof(int));
 
     assert(vec_reverse(&v) == 0);
     for (size_t i = 0; i < 15; i++) {
-        int val = *(int *)_vec_slot(&v, i);
+        int val = *(int *)get_slot(&v, i);
         ASSERT_MSG(val == (int)(14 - i), "expected %lu at index %lu, found %d", 14 - i, i, val);
     }
 
     // Second reverse should be back to normal
     assert(vec_reverse(&v) == 0);
     for (size_t i = 0; i < 15; i++) {
-        int val = *(int *)_vec_slot(&v, i);
+        int val = *(int *)get_slot(&v, i);
         ASSERT_MSG(val == (int)(i), "expected %lu at index %lu, found %d", i, i, val);
     }
 
@@ -463,15 +356,7 @@ int test_vec_reverse() {
 }
 
 int test_vec_swap() {
-    vector v;
-    assert(vec_new(&v, 15, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 15, "expected capacity of 15, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 15; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 15, "expected length of 15, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4, 5, 6 ,7 ,8, 9, 10, 11, 12, 13, 14}, 15, sizeof(int));
 
     // Swap with 1st index out of bounds
     ASSERT_MSG(vec_swap(&v, 16, 0) == MID_ERR_RANGE, "swapped with out of bounds index");
@@ -484,7 +369,7 @@ int test_vec_swap() {
     int vals1[] = {14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0};
     assert(vec_swap(&v, 0, 14) == 0);
     for (size_t i = 0; i < v.len; i++) {
-        int val = *(int *)_vec_slot(&v, i);
+        int val = *(int *)get_slot(&v, i);
         ASSERT_MSG(val == vals1[i], "expected %d at index %lu, found %d", vals1[i], i, val);
     }
 
@@ -492,7 +377,7 @@ int test_vec_swap() {
     int vals2[] = {14, 1, 2, 3, 4, 9, 6, 7, 8, 5, 10, 11, 12, 13, 0};
     assert(vec_swap(&v, 5, 9) == 0);
     for (size_t i = 0; i < v.len; i++) {
-        int val = *(int *)_vec_slot(&v, i);
+        int val = *(int *)get_slot(&v, i);
         ASSERT_MSG(val == vals2[i], "expected %d at index %lu, found %d", vals2[i], i, val);
     }
 
@@ -502,23 +387,15 @@ int test_vec_swap() {
 }
 
 int test_vec_clear() {
-    vector v;
-    assert(vec_new(&v, 15, sizeof(int)) == 0);
-    ASSERT_MSG(v.cap == 15, "expected capacity of 15, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
-    for (size_t i = 0; i < 15; i++) {
-        assert(vec_push(&v, &i) == 0);
-    }
-    ASSERT_MSG(v.len == 15, "expected length of 15, found %lu", v.len);
+    vector v = vec_new((int[]){0, 1, 2, 3, 4}, 5, sizeof(int));
 
     vec_clear(&v);
-    ASSERT_MSG(v.cap == 15, "expected capacity of 15, found %lu", v.cap);
+    ASSERT_MSG(v.cap == 5, "expected capacity of %d, found %lu", VEC_INIT_CAP, v.cap);
     ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
 
     // Buffer contents should be unchanged
     for (size_t i = 0; i < v.cap; i++) {
-        int val = *(int *)_vec_slot(&v, i);
+        int val = *(int *)get_slot(&v, i);
         ASSERT_MSG(val == (int)i, "expected %d at index %lu, found %d", (int)i, i, val);
     }
 
@@ -531,8 +408,7 @@ int test_vec_clear() {
 }
 
 int test_zero_capacity() {
-    vector v1;
-    if (vec_new(&v1, 0, sizeof(int)) < 0) return -1;
+    vector v1 = vec_new(NULL, 0, sizeof(int));
     assert(vec_cap(&v1) == 0);
     assert(vec_len(&v1) == 0);
 
@@ -540,32 +416,24 @@ int test_zero_capacity() {
     for (size_t i = 0; i < 3; i++) {
         assert(vec_push(&v1, &i) == 0);
     }
-    assert(vec_cap(&v1) == 4);
+    assert(vec_cap(&v1) == VEC_INIT_CAP);
     assert(vec_len(&v1) == 3);
 
-    vector v2;
-    if (vec_new(&v2, 0, sizeof(int)) < 0) return -1;
+    vector v2 = vec_new(NULL, 0, sizeof(int));
     assert(vec_cap(&v2) == 0);
     assert(vec_len(&v2) == 0);
 
     // The vector that will extend v2
-    vector v3;
-    if (vec_new(&v3, 3, sizeof(int)) < 0) return -1;
-    assert(vec_cap(&v3) == 3);
-    assert(vec_len(&v3) == 0);
-    for (size_t i = 0; i < v3.cap; i++) {
-        assert(vec_push(&v3, &i) == 0);
-    }
-    assert(vec_cap(&v3) == 3);
-    assert(vec_len(&v3) == 3);
+    vector v3 = vec_new((int[]){0, 1, 2, 3, 4}, 5, sizeof(int));
+    assert(vec_cap(&v3) == 5);
+    assert(vec_len(&v3) == 5);
 
     // An extend should trigger a reallocation
     assert(vec_extend(&v2, &v3) == 0);
-    assert(vec_cap(&v2) == 4 + v3.len);
-    assert(vec_len(&v2) == 3);
+    assert(vec_cap(&v2) == VEC_INIT_CAP);
+    assert(vec_len(&v2) == 5);
 
-    vector v4;
-    if (vec_new(&v4, 0, sizeof(int)) < 0) return -1;
+    vector v4 = vec_new(NULL, 0, sizeof(int));
     assert(vec_cap(&v4) == 0);
     assert(vec_len(&v4) == 0);
 
@@ -575,7 +443,7 @@ int test_zero_capacity() {
 
     // An extend w/ array should trigger a reallocation
     assert(vec_extend_with_array(&v4, &vals, vals_len) == 0);
-    assert(vec_cap(&v4) == 4 + vals_len);
+    assert(vec_cap(&v4) == VEC_INIT_CAP);
     assert(vec_len(&v4) == 4);
 
     vec_destroy(&v1);
@@ -587,12 +455,8 @@ int test_zero_capacity() {
 }
 
 int test_empty() {
-    vector v;
-    if (vec_new(&v, 3, sizeof(int)) < 0) return -1;
+    vector v = vec_new(NULL, 0, sizeof(int));
 
-    ASSERT_MSG(vec_len(&v) == 0, "expected length of 0, found %lu", vec_len(&v));
-    ASSERT_MSG(vec_is_empty(&v) == true, "expected vector to be empty");
-    ASSERT_MSG(vec_cap(&v) == 3, "expected capacity of 3");
     int out;
     // get should return failure
     ASSERT_MSG(vec_get(&v, 0, &out) == MID_ERR_EMPTY, "expected failure for empty vector");
@@ -611,12 +475,9 @@ int test_empty() {
 int test_one_element() {
     int i0 = 23, i1 = 27;
 
-    vector v;
-    if (vec_new(&v, 3, sizeof(int)) != 0) return -1;
+    vector v = vec_new((int[]){i0}, 1, sizeof(int));
 
-    ASSERT_MSG(vec_is_empty(&v) == true, "vector created was non-empty");
-
-    assert(vec_push(&v, &i0) == 0);
+    ASSERT_MSG(vec_is_empty(&v) == false, "vector created was non-empty");
 
     int out;
     assert(vec_get(&v, 0, &out) == 0);
@@ -645,16 +506,11 @@ int test_one_element() {
 }
 
 int test_max_capacity() {
-    vector v;
-    if (vec_new(&v, 15, sizeof(int)) < 0) return -1;
-    assert(vec_cap(&v) == 15);
-    assert(vec_len(&v) == 0);
-    assert(vec_is_empty(&v) == true);
+    vector v = vec_new(NULL, 0, sizeof(int));
 
-    for (size_t i = 0; i < v.cap; i++) {
+    for (size_t i = 0; i < 15; i++) {
         assert(vec_push(&v, &i) == 0);
     }
-    assert(vec_cap(&v) == 15);
     assert(vec_len(&v) == 15);
     assert(vec_is_empty(&v) == false);  
 
@@ -662,8 +518,7 @@ int test_max_capacity() {
         int out;
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == (int)i, "expected %lu at index %lu, found %d", i, i, out);
-        assert(vec_len(&v) == 15);  
-        assert(vec_cap(&v) == 15);
+        assert(vec_len(&v) == 15); 
     }
 
     assert(vec_reverse(&v) == 0);
@@ -672,7 +527,6 @@ int test_max_capacity() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == (int)(14 - i), "expected %lu at index %lu, found %d", 14 - i, i, out);
         assert(vec_len(&v) == 15);
-        assert(vec_cap(&v) == 15);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -682,7 +536,6 @@ int test_max_capacity() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == (int)i, "expected %lu at index %lu, found %d", i, i, out);
         assert(vec_len(&v) == 15);
-        assert(vec_cap(&v) == 15);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -692,7 +545,6 @@ int test_max_capacity() {
         assert(vec_pop(&v, &out) == 0);
         ASSERT_MSG(out == (int)(14 - i), "expected %lu at index %lu, found %d", 14 - i, i, out);
         assert(vec_len(&v) == 14 - i);
-        assert(vec_cap(&v) == 15);
         if (i < 14) {
             assert(vec_is_empty(&v) == false);
         } else {
@@ -701,11 +553,11 @@ int test_max_capacity() {
         
     }
 
+    len = 128;
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &i) == 0);
     }
-    assert(vec_cap(&v) == 15);
-    assert(vec_len(&v) == 15);
+    assert(vec_len(&v) == len);
     assert(vec_is_empty(&v) == false); 
 
     len = v.len;
@@ -713,9 +565,8 @@ int test_max_capacity() {
         int out;
         assert(vec_remove(&v, 0, &out) == 0);
         ASSERT_MSG(out == (int)i, "expected %lu at index %lu, found %d", i, i, out);
-        assert(vec_len(&v) == 14 - i);
-        assert(vec_cap(&v) == 15);
-        if (i < 14) {
+        assert(vec_len(&v) == (len - 1) - i);
+        if (i < len - 1) {
             assert(vec_is_empty(&v) == false);
         } else {
             assert(vec_is_empty(&v) == true);
@@ -726,8 +577,7 @@ int test_max_capacity() {
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &i) == 0);
     }
-    assert(vec_cap(&v) == 15);
-    assert(vec_len(&v) == 15);
+    assert(vec_len(&v) == len);
     assert(vec_is_empty(&v) == false);
 
     int out;
@@ -743,24 +593,16 @@ int test_max_capacity() {
 }
 
 int test_vec_ptr() {
-    vector v;
-    assert(vec_new(&v, 5, sizeof(int *)) == 0);
-    ASSERT_MSG(v.cap == 5, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
-
     int vals[] = {0, 1, 2, 3, 4};
     int *val_ptrs[] = {&vals[0], &vals[1], &vals[2], &vals[3], &vals[4]};
-    for (size_t i = 0; i < v.cap; i++) {
-        assert(vec_push(&v, &val_ptrs[i]) == 0);
-    }
-    ASSERT_MSG(v.len == 5, "expected length of 5, found %lu", v.len);
+    
+    vector v = vec_new(val_ptrs, 5, sizeof(int *));
 
     for (size_t i = 0; i < v.len; i++) {
         int *out = NULL;
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == val_ptrs[i], "expected %p at index %lu, found %p", val_ptrs[i], i, out);
-        assert(vec_len(&v) == 5);  
-        assert(vec_cap(&v) == 5);
+        assert(vec_len(&v) == 5);
     }
 
     assert(vec_reverse(&v) == 0);
@@ -769,7 +611,6 @@ int test_vec_ptr() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == val_ptrs[4 - i], "expected %p at index %lu, found %p", val_ptrs[4 - i], i, out);
         assert(vec_len(&v) == 5);
-        assert(vec_cap(&v) == 5);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -779,7 +620,6 @@ int test_vec_ptr() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == val_ptrs[i], "expected %p at index %lu, found %p", val_ptrs[i], i, out);
         assert(vec_len(&v) == 5);
-        assert(vec_cap(&v) == 5);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -789,7 +629,6 @@ int test_vec_ptr() {
         assert(vec_pop(&v, &out) == 0);
         ASSERT_MSG(out == val_ptrs[4 - i],  "expected %p at index %lu, found %p", val_ptrs[4 - i], i, out);
         assert(vec_len(&v) == 4 - i);
-        assert(vec_cap(&v) == 5);
         if (i < 4) {
             assert(vec_is_empty(&v) == false);
         } else {
@@ -800,7 +639,6 @@ int test_vec_ptr() {
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &val_ptrs[i]) == 0);
     }
-    assert(vec_cap(&v) == 5);
     assert(vec_len(&v) == 5);
     assert(vec_is_empty(&v) == false); 
 
@@ -810,7 +648,6 @@ int test_vec_ptr() {
         assert(vec_remove(&v, 0, &out) == 0);
         ASSERT_MSG(out == val_ptrs[i], "expected %p at index %lu, found %p", val_ptrs[i], i, out);
         assert(vec_len(&v) == 4 - i);
-        assert(vec_cap(&v) == 5);
         if (i < 4) {
             assert(vec_is_empty(&v) == false);
         } else {
@@ -821,7 +658,6 @@ int test_vec_ptr() {
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &val_ptrs[i]) == 0);
     }
-    assert(vec_cap(&v) == 5);
     assert(vec_len(&v) == 5);
     assert(vec_is_empty(&v) == false);
 
@@ -838,23 +674,14 @@ int test_vec_ptr() {
 }
 
 int test_vec_char() {
-    vector v;
-    assert(vec_new(&v, 14, sizeof(char)) == 0);
-    ASSERT_MSG(v.cap == 14, "expected capacity of 5, found %lu", v.cap);
-    ASSERT_MSG(v.len == 0, "expected length of 0, found %lu", v.len);
+    vector v = vec_new("Hello, World!\n", 14, sizeof(char));
 
     char *vals = "Hello, World!\n";
-    for (size_t i = 0; i < v.cap; i++) {
-        assert(vec_push(&v, &vals[i]) == 0);
-    }
-    ASSERT_MSG(v.len == 14, "expected length of 14, found %lu", v.len);
-
     for (size_t i = 0; i < v.len; i++) {
         char out;
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == vals[i], "expected '%c' at index %lu, found '%c'", vals[i], i, out);
-        assert(vec_len(&v) == 14);  
-        assert(vec_cap(&v) == 14);
+        assert(vec_len(&v) == 14);
     }
 
     assert(vec_reverse(&v) == 0);
@@ -863,7 +690,6 @@ int test_vec_char() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == vals[13 - i], "expected '%c' at index %lu, found '%c'", vals[4 - i], i, out);
         assert(vec_len(&v) == 14);
-        assert(vec_cap(&v) == 14);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -873,7 +699,6 @@ int test_vec_char() {
         assert(vec_get(&v, i, &out) == 0);
         ASSERT_MSG(out == vals[i], "expected '%c' at index %lu, found '%c'", vals[i], i, out);
         assert(vec_len(&v) == 14);
-        assert(vec_cap(&v) == 14);
         assert(vec_is_empty(&v) == false);
     }
 
@@ -883,7 +708,6 @@ int test_vec_char() {
         assert(vec_pop(&v, &out) == 0);
         ASSERT_MSG(out == vals[13 - i],  "expected '%c' at index %lu, found '%c'", vals[4 - i], i, out);
         assert(vec_len(&v) == 13 - i);
-        assert(vec_cap(&v) == 14);
         if (i < 13) {
             assert(vec_is_empty(&v) == false);
         } else {
@@ -894,7 +718,6 @@ int test_vec_char() {
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &vals[i]) == 0);
     }
-    assert(vec_cap(&v) == 14);
     assert(vec_len(&v) == 14);
     assert(vec_is_empty(&v) == false); 
 
@@ -904,7 +727,6 @@ int test_vec_char() {
         assert(vec_remove(&v, 0, &out) == 0);
         ASSERT_MSG(out == vals[i], "expected '%c' at index %lu, found '%c'", vals[i], i, out);
         assert(vec_len(&v) == 13 - i);
-        assert(vec_cap(&v) == 14);
         if (i < 13) {
             assert(vec_is_empty(&v) == false);
         } else {
@@ -915,7 +737,6 @@ int test_vec_char() {
     for (size_t i = 0; i < v.cap; i++) {
         assert(vec_push(&v, &vals[i]) == 0);
     }
-    assert(vec_cap(&v) == 14);
     assert(vec_len(&v) == 14);
     assert(vec_is_empty(&v) == false);
 

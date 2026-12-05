@@ -8,10 +8,12 @@
 #ifndef MID_VECTOR_H
 #define MID_VECTOR_H
 
+#define VEC_INIT_CAP 128
+
 // A Vector that will dynamically resize to fit its contents. The data is always 0 initialized.
 typedef struct {
     // The pointer for the vector
-    void *ptr;
+    void *items;
     // The total capacity of the vector
     size_t cap;
     // The size of the elements
@@ -20,11 +22,11 @@ typedef struct {
     size_t len;
 } vector;
 
-// Construct the vector
-int vec_new(vector *v, size_t cap, size_t size);
-
-// Get the address for index
-void * _vec_slot(const vector *v, size_t index);
+/// @brief Construct a `vector` from the given array.
+/// @param a The array to convert into a `vector`. If @p a is NULL, then no allocation occurs, and cap == len == 0.
+/// @param len The length of the array. If len == 0, then no allocation occurs, and cap == len == 0.
+/// @return 
+vector vec_new(const void *a, size_t len, size_t elem_size);
 
 // Free the allocated vector memory
 void vec_destroy(vector *v);
@@ -38,13 +40,13 @@ size_t vec_cap(const vector *v);
 
 bool vec_is_empty(const vector *v);
 
-void _vec_print_int(const vector *v);
+void vec_print_int(const vector *v);
 
 // Casts each element to an int *. Only for debugging tests.
-void _vec_print_ptr(const vector *v);
+void vec_print_items(const vector *v);
 
 // Casts each element to an char *. Only for debugging tests.
-void _vec_print_char(const vector *v);
+void vec_print_char(const vector *v);
 
 // Add an element to the end of the vector
 int vec_push(vector *v, const void *item);
@@ -89,6 +91,13 @@ int vec_reverse(vector *v);
 
 // Swap the two values at the given indexes
 int vec_swap(vector *v, size_t index1, size_t index2);
+
+/// @brief Swap the item at @p index with the last item in @p v and remove it, placing the result in @p out.
+/// @param v 
+/// @param index 
+/// @param item 
+/// @return 
+int vec_swap_remove(vector *v, size_t index, void *out);
 
 // Set the length of the vector to 0. Everything else is untouched, meaning the underlying data is still in the allocated buffer.
 void vec_clear(vector *v);

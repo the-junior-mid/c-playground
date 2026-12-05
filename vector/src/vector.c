@@ -1,24 +1,54 @@
+#include <assert.h>
 #include "vector.h"
 
 
-// Construct the vector
-int vec_new(vector *v, size_t cap, size_t size) {
-    // Allocate memory for the vector
-    void *ptr = calloc(cap, size);
-    if (ptr == NULL) {
-        perror("malloc");
-        return MID_ERR_NOMEM;
+vector vec_new(const void *a, size_t len, size_t elem_size) {
+    vector w = {0};
+    w.elem_size = elem_size;
+    if (a == NULL || len == 0) return w;
+    w.items = calloc(len, elem_size);
+    assert(w.items != NULL);
+    memcpy((unsigned char*)w.items, (unsigned char *)a, len * elem_size);
+    w.cap = w.len = len;
+
+    return w;
+}
+
+int vec_realloc(vector *v, size_t new_size) {
+    size_t old_size = v->cap;
+    void *tmp = realloc(v->items, new_size * v->elem_size);
+    if (tmp == NULL) return MID_ERR_NOMEM;
+    v->cap = new_size;
+    // Zero out any newly added memory
+    if (new_size > old_size) {
+        memset((unsigned char *)tmp + (old_size * v->elem_size), 0, (new_size - old_size) * v->elem_size);
     }
-    v->ptr = ptr;
-    v->cap = cap;
-    v->elem_size = size;
-    v->len = 0;
+    v->items = tmp;
+    return MID_OK;
+}
+
+int _vec_reserve(vector *v, size_t new_cap) {
+    if (new_cap > v->cap) {
+        size_t old_cap = v->cap;
+        if (v->cap == 0) v->cap = VEC_INIT_CAP;
+        while (v->cap < new_cap) {
+            v->cap *= 2;
+        }
+        void *tmp = realloc(v->items, v->elem_size * v->cap);
+        if (tmp == NULL) return MID_ERR_NOMEM;
+        // Zero out any newly added memory
+        if (new_cap > old_cap) {
+            memset((unsigned char *)tmp + (old_cap * v->elem_size), 0, (new_cap - old_cap) * v->elem_size);
+        }
+        v->items = tmp;
+    }
+
     return MID_OK;
 }
 
 // Get the address for index
 void * _vec_slot(const vector *v, size_t index) {
-    return (unsigned char *)v->ptr + (index * v->elem_size);
+    return (unsigned char *)v->items + (index * v->elem_size);
 }
 
 // Free the allocated vector memory
@@ -26,25 +56,11 @@ void vec_destroy(vector *v) {
     if (v->cap == 0 || v == NULL) {
         return;
     }
-    free(v->ptr);
-    v->ptr = NULL;
+    free(v->items);
+    v->items = NULL;
     v->cap = 0;
     v->len = 0;
     v->elem_size = 0;
-}
-
-// Resize the vector to accomodate the new cap
-int vec_realloc(vector *v, size_t new_size) {
-    size_t old_size = v->cap;
-    void *tmp = realloc(v->ptr, new_size * v->elem_size);
-    if (tmp == NULL) return MID_ERR_NOMEM;
-    v->cap = new_size;
-    // Zero out any newly added memory
-    if (new_size > old_size) {
-        memset((unsigned char *)tmp + (old_size * v->elem_size), 0, (new_size - old_size) * v->elem_size);
-    }
-    v->ptr = tmp;
-    return MID_OK;
 }
 
 size_t vec_len(const vector *v) {
@@ -60,7 +76,7 @@ bool vec_is_empty(const vector *v) {
 }
 
 // Casts each element to an int. Only for debugging tests.
-void _vec_print_int(const vector *v) {
+void vec_print_int(const vector *v) {
     printf("[");
     for (size_t i = 0; i < v->len; i++) {
         printf("%d", *(int *)_vec_slot(v, i));
@@ -72,7 +88,7 @@ void _vec_print_int(const vector *v) {
 }
 
 // Casts each element to an int *. Only for debugging tests.
-void _vec_print_ptr(const vector *v) {
+void vec_print_items(const vector *v) {
     printf("[");
     for (size_t i = 0; i < v->len; i++) {
         printf("%p", (int *)_vec_slot(v, i));
@@ -84,7 +100,7 @@ void _vec_print_ptr(const vector *v) {
 }
 
 // Casts each element to an char *. Only for debugging tests.
-void _vec_print_char(const vector *v) {
+void vec_print_char(const vector *v) {
     printf("[");
     for (size_t i = 0; i < v->len; i++) {
         printf("'%c'", *(char *)_vec_slot(v, i));
@@ -97,12 +113,8 @@ void _vec_print_char(const vector *v) {
 
 // Add an element to the end of the vector
 int vec_push(vector *v, const void *item) {
-    // Check if the vector has space, if not, then resize it
-    if ((v->cap == 0) && vec_realloc(v, 4) < 0) {
-        return MID_ERR_NOMEM;
-    } else if ((v->len >= v->cap) && (vec_realloc(v, v->cap * 2) < 0)) {
-        return MID_ERR_NOMEM;
-    }
+    int ret = _vec_reserve(v, v->len + 1);
+    if (ret != 0) return ret;
     memcpy(_vec_slot(v, v->len), item, v->elem_size);
     v->len += 1;
     return MID_OK;
@@ -127,13 +139,11 @@ int vec_extend(vector *v, const vector *ext) {
         return MID_ERR_INVALID_SIZE;
     }
     // Check if the ext will fit in the current vector, if not, then realloc to the combined size
-    if ((v->cap == 0) && vec_realloc(v, 4 + ext->len) < 0) {
-        return MID_ERR_NOMEM;
-    } else if ((v->len + ext->len >= v->cap) && vec_realloc(v, (v->cap + ext->cap) * 2) < 0) {
-        return MID_ERR_NOMEM;
-    }
+    int ret = _vec_reserve(v, v->len + ext->len);
+    if (ret != 0) return ret;
+
     // Place contents of ext into vector
-    memcpy(_vec_slot(v, v->len), ext->ptr, ext->len * v->elem_size);
+    memcpy(_vec_slot(v, v->len), ext->items, ext->len * v->elem_size);
     v->len += ext->len;
 
     return MID_OK;
@@ -143,9 +153,9 @@ int vec_extend(vector *v, const vector *ext) {
 // match the size of the elements in `v`; otherwise undefined behavior can occur.
 int vec_extend_with_array(vector *v, const void *ext, size_t len) {
     // Check if the ext will fit in the current vector, if not, then realloc to the combined size
-    if (v->len + len >= v->cap) {
-        if (vec_realloc(v, (v->cap + len) * 2) < 0) return MID_ERR_NOMEM;
-    }
+    int ret = _vec_reserve(v, v->len + len);
+    if (ret != 0) return ret;
+
     // Place contents of ext into vector
     memcpy(_vec_slot(v, v->len), ext, len * v->elem_size);
     v->len += len;
@@ -158,7 +168,9 @@ int vec_insert(vector *v, size_t index, const void *item) {
     if (index >= v->len) {
         return MID_ERR_RANGE;
     }
-    if (v->len + 1 >= v->cap && vec_realloc(v, v->cap * 2)) return MID_ERR_NOMEM;
+    int ret = _vec_reserve(v, v->len + 1);
+    if (ret != 0) return ret;
+
     void *tmp = _vec_slot(v, index);
     memmove(_vec_slot(v, index + 1), _vec_slot(v, index), (v->len - index) * v->elem_size);
     memcpy(tmp, item, v->elem_size);
@@ -168,10 +180,12 @@ int vec_insert(vector *v, size_t index, const void *item) {
 }
 
 int vec_insert_ext(vector *v, size_t index, const void *ext, size_t ext_len) {
-    if (index >= v->len) {
+    if (index > v->len) {
         return MID_ERR_RANGE;
     }
-    if (v->len + ext_len >= v->cap && vec_realloc(v, (v->cap + ext_len) * 2)) return MID_ERR_NOMEM;
+    int ret = _vec_reserve(v, v->len + ext_len);
+    if (ret != 0) return ret;
+
     // Move the elements at the given index so the ext can fit
     memmove(_vec_slot(v, index + ext_len), _vec_slot(v, index), (v->len - index) * v->elem_size);
     // Now copy the ext into place
@@ -190,17 +204,17 @@ int vec_remove(vector *v, size_t index, void *out) {
         return MID_ERR_RANGE;
     }
     if (out != NULL) memcpy(out, _vec_slot(v, index), v->elem_size);
+    memmove(_vec_slot(v, index), _vec_slot(v, index + 1), (v->len - index) * v->elem_size);
     v->len--;
-    size_t count = v->len - index;
-    memmove(_vec_slot(v, index), _vec_slot(v, index + 1), count * v->elem_size);
     return MID_OK;
 }
 
 // Get a reference to the item at index
 int vec_get(const vector *v, size_t index, void *out) {
-    if (v->len == 0 || v->cap == 0) return MID_ERR_EMPTY;
-    if (index >= v->len) return MID_ERR_RANGE;
     if (out == NULL) return MID_ERR_NULL;
+    if (v == NULL) return MID_ERR_NULL;
+    if (v->len == 0) return MID_ERR_EMPTY;
+    if (index >= v->len) return MID_ERR_RANGE;
 
     memcpy(out, _vec_slot(v, index), v->elem_size);
 
@@ -241,6 +255,18 @@ int vec_swap(vector *v, size_t index1, size_t index2) {
     memmove(_vec_slot(v, index1), _vec_slot(v, index2), v->elem_size);
     memmove(_vec_slot(v, index2), tmp, v->elem_size);
 
+    return MID_OK;
+}
+
+int vec_swap_remove(vector *v, size_t index, void *out) {
+    if (index >= v->len) {
+        return MID_ERR_RANGE;
+    }
+
+    if (out != NULL) memcpy(out, _vec_slot(v, index), v->elem_size);
+
+    memmove(_vec_slot(v, index), _vec_slot(v, v->len - 1), v->elem_size);
+    v->len--;
     return MID_OK;
 }
 

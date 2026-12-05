@@ -104,7 +104,7 @@ int bint_mult(bint *a, bint b) {
 }
 
 int bint_div(bint *a, bint b) {
-
+    
 }
 
 bool bint_eq(const bint *a, bint b) {
