@@ -19,7 +19,7 @@ typedef struct {
     } content;
 } option;
 
-void opt_new(option *opt, void *content, opt_type content_type);
+option opt_new(void *content, opt_type content_type);
 
 bool opt_is_some(option *opt);
 

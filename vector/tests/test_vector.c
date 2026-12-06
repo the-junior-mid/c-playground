@@ -674,9 +674,9 @@ int test_vec_ptr() {
 }
 
 int test_vec_char() {
-    vector v = vec_new("Hello, World!\n", 14, sizeof(char));
-
     char *vals = "Hello, World!\n";
+    vector v = vec_new(vals, 14, sizeof(char));
+
     for (size_t i = 0; i < v.len; i++) {
         char out;
         assert(vec_get(&v, i, &out) == 0);

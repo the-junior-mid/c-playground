@@ -3,33 +3,36 @@
 #include "option.h"
 
 
-void opt_new(option *opt, void *content, opt_type content_type) {
+option opt_new(void *content, opt_type content_type) {
+    option opt;
     if (content != NULL) {
         switch (content_type)
         {
-            case O_INT: 
-                opt->content.i = *(int *)content;
-                opt->type = O_INT;
+            case O_INT:
+                opt.content.i = *(int *)content;
+                opt.type = O_INT;
                 break;
             case O_DOUBLE: 
-                opt->content.d = *(double *)content;
-                opt->type = O_DOUBLE;
+                opt.content.d = *(double *)content;
+                opt.type = O_DOUBLE;
                 break;
             case O_STR: 
-                opt->content.s = (char *)content;
-                opt->type = O_STR;
+                opt.content.s = (char *)content;
+                opt.type = O_STR;
                 break;
             case O_PTR: 
-                opt->content.p = content;
-                opt->type = O_PTR;
+                opt.content.p = content;
+                opt.type = O_PTR;
                 break;
             default: // O_NONE and all others leave content uninitialized
-                opt->type = O_NONE;
+                opt.type = O_NONE;
                 break;
         }
     } else {
-        opt->type = O_NONE;
+        opt.type = O_NONE;
     }
+
+    return opt;
 }
 
 bool opt_is_some(option *opt) {

@@ -30,9 +30,8 @@ size_t string_len(const String *s);
 /// @brief Create a `String`. If @p str is `NULL`, then a zero capacity `String` is created; otherwise, @p s will have length of @p str.
 /// @param[in,out] s   The `String` to modify. Must be initialized.
 /// @param[in]     str The `char *` to copy into @p s. Can be `NULL` to avoid an allocation.
-/// @return `MID_OK` on success.
-/// @return `MID_ERR_NOMEM` if growing the buffer fails. @p s is uninitialized.
-int string_new(String *s, char *str);
+/// @return `String`
+String string_new(char *str);
 
 /// @brief Free the memory used by the underlying `vector` struct.
 /// @param[in,out] s The `String` to modify. Must be initialized.

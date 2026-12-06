@@ -5,12 +5,12 @@ size_t string_len(const String *s) {
     return s->v.len;
 }
 
-int string_new(String *s, char *str) {
+String string_new(char *str) {
     size_t len = (str == NULL) ? 0 : get_str_len(str);
-    if (vec_new(&s->v, len, sizeof(char)) < 0) return MID_ERR_NOMEM;
-    if ((len > 0) && (vec_extend_with_array(&s->v, str, len) < 0)) return MID_ERR_NOMEM;
+    String s;
+    s.v = vec_new(str, len, sizeof(char));
 
-    return MID_OK;
+    return s;
 }
 
 void string_destroy(String *s) {
