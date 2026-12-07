@@ -36,5 +36,12 @@
       "group": { "kind": "build", "isDefault": true },
       "problemMatcher": ["$gcc"]
     },
+    {
+      "label": "build arena",
+      "type": "shell",
+      "command": "mkdir -p build && gcc -g -O0 -Wall -Wextra -Iinclude ${workspaceFolder}/tests/test_arena.c ${workspaceFolder}/src/arena.c -o ${workspaceFolder}/build/test_arena",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
   ]
 }
