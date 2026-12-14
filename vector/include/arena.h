@@ -1,10 +1,13 @@
 #include <stdlib.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
 
 #ifndef MID_ALLOC_H
 #define MID_ALLOC_H
+
+#define SYSTEM_ALIGNMENT alignof(max_align_t)
 
 typedef struct {
     unsigned char *base;

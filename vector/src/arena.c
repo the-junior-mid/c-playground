@@ -1,5 +1,4 @@
 #include <assert.h>
-#include <stddef.h>
 #include <string.h>
 #include <stdalign.h>
 #include "arena.h"
@@ -24,8 +23,7 @@ Arena arena_new(size_t size) {
 
 void *arena_alloc(Arena *a, size_t size) {
     assert(a != NULL);
-    size_t align = alignof(max_align_t);
-    size_t offset = (a->offset + align - 1) & ~(align - 1);
+    size_t offset = (a->offset + SYSTEM_ALIGNMENT - 1) & ~(SYSTEM_ALIGNMENT - 1);
     // Check there is room for the allocation
     if (offset > a->len || size > a->len - offset) return NULL;
     // Add allocation to the offset
@@ -39,6 +37,7 @@ void arena_free(Arena *a) {
 }
 
 void arena_destroy(Arena *a) {
+    if (a == NULL) return;
     free(a->base);
     a->base = NULL;
     a->len = 0;

@@ -12,7 +12,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
@@ -38,7 +41,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
@@ -64,7 +70,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
@@ -90,7 +99,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
@@ -116,7 +128,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
@@ -142,7 +157,10 @@
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
-            "environment": [],
+            "environment": [
+                { "name": "ASAN_OPTIONS", "value": "detect_leaks=0:abort_on_error=1" },
+                { "name": "UBSAN_OPTIONS", "value": "print_stacktrace=1:halt_on_error=1" }
+            ],
             "externalConsole": false,
             "MIMode": "gdb",
             "miDebuggerPath": "/usr/bin/gdb",
